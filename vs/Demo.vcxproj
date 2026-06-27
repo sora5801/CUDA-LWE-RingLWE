@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ============================================================================
+   Demo.vcxproj : Visual Studio project that builds the DEMO executable.
+  ............................................................................
+   HOW A CUDA PROJECT DIFFERS FROM A PLAIN C++ ONE
+     A normal MSBuild C++ project knows how to compile .cpp files with cl.exe.
+     CUDA adds a second compiler, nvcc, which handles .cu files (splitting them
+     into host code for cl.exe and device code for the GPU). The NVIDIA CUDA
+     Toolkit installs two MSBuild files that teach Visual Studio about this:
+         "CUDA 13.3.props"    - declares the CudaCompile item type & defaults
+         "CUDA 13.3.targets"  - the build rules that actually invoke nvcc
+     We import those two files (see the <ImportGroup> elements below) and then
+     list our .cu files as <CudaCompile> items instead of <ClCompile> items.
+
+   WHAT THIS PROJECT PRODUCES
+     A console application "Demo.exe" containing the four library .cu files plus
+     demo/demo.cu. Output lands in  ..\build_vs\<Platform>\<Configuration>\ .
+
+   PREREQUISITES (already true on the machine this was authored on)
+     * Visual Studio 2026 (platform toolset v145)
+     * CUDA Toolkit 13.3 with Visual Studio integration installed
+     * An NVIDIA GPU of compute capability 7.5 (we target sm_75 below; change
+       the CodeGeneration value to match your card if different).
+  ============================================================================
+-->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+
+  <!-- The build configurations this project offers (Debug/Release, 64-bit). -->
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+
+  <!-- Project identity. The GUID uniquely identifies this project in the .sln. -->
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{11111111-1111-1111-1111-111111111111}</ProjectGuid>
+    <RootNamespace>Demo</RootNamespace>
+    <!-- "10.0" means: use the latest installed Windows 10/11 SDK. -->
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <!-- The installed CUDA Toolkit version. The two CUDA Import lines below are
+         built from this single property, so if you have a different toolkit
+         (e.g. 12.4) you only change THIS one value per project. The matching
+         "CUDA <version>.props/.targets" must exist in VS's BuildCustomizations
+         folder (the CUDA installer puts it there when VS is present). -->
+    <LweCudaVersion>13.3</LweCudaVersion>
+  </PropertyGroup>
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+
+  <!-- Per-configuration high-level settings: app type, toolset, optimization. -->
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <CharacterSet>MultiByte</CharacterSet>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>MultiByte</CharacterSet>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+
+  <!-- Bring in the CUDA item definitions (defines the CudaCompile item type). -->
+  <ImportGroup Label="ExtensionSettings">
+    <Import Project="$(VCTargetsPath)\BuildCustomizations\CUDA $(LweCudaVersion).props" />
+  </ImportGroup>
+
+  <!-- Where build outputs go. We keep them out of the source tree. -->
+  <PropertyGroup>
+    <OutDir>$(ProjectDir)..\build_vs\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(ProjectDir)..\build_vs\int\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
+    <TargetName>Demo</TargetName>
+  </PropertyGroup>
+
+  <!-- Compiler / linker / nvcc options shared by all source files. -->
+  <ItemDefinitionGroup>
+    <!-- Host (cl.exe) options: where to find our headers, and C++17. -->
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <WarningLevel>Level3</WarningLevel>
+    </ClCompile>
+    <!-- Device (nvcc) options. -->
+    <CudaCompile>
+      <!-- 64-bit device code. -->
+      <TargetMachinePlatform>64</TargetMachinePlatform>
+      <!-- Generate SASS + PTX for compute capability 7.5 (RTX 20-series).
+           Change to e.g. compute_86,sm_86 (RTX 30) or compute_89,sm_89 (RTX 40)
+           to match your GPU; PTX lets it also JIT on newer cards. -->
+      <CodeGeneration>compute_75,sm_75</CodeGeneration>
+      <!-- nvcc's own -I so it can find our headers when parsing device code. -->
+      <Include>$(ProjectDir)..\include;%(Include)</Include>
+    </CudaCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <!-- Link the CUDA runtime statically so the .exe is self-contained. -->
+      <AdditionalDependencies>cudart_static.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+
+  <!-- The CUDA source files: the four library modules + the demo entry point. -->
+  <ItemGroup>
+    <CudaCompile Include="..\src\rng.cu" />
+    <CudaCompile Include="..\src\lwe.cu" />
+    <CudaCompile Include="..\src\ntt.cu" />
+    <CudaCompile Include="..\src\ringlwe.cu" />
+    <CudaCompile Include="..\demo\demo.cu" />
+  </ItemGroup>
+
+  <!-- Headers, listed only so they show up in the Solution Explorer tree. -->
+  <ItemGroup>
+    <ClInclude Include="..\include\common.cuh" />
+    <ClInclude Include="..\include\modarith.cuh" />
+    <ClInclude Include="..\include\params.h" />
+    <ClInclude Include="..\include\rng.cuh" />
+    <ClInclude Include="..\include\lwe.cuh" />
+    <ClInclude Include="..\include\ntt.cuh" />
+    <ClInclude Include="..\include\ringlwe.cuh" />
+  </ItemGroup>
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+
+  <!-- The CUDA build rules that actually run nvcc. Must come after Cpp.targets. -->
+  <ImportGroup Label="ExtensionTargets">
+    <Import Project="$(VCTargetsPath)\BuildCustomizations\CUDA $(LweCudaVersion).targets" />
+  </ImportGroup>
+
+</Project>

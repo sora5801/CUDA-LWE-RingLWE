@@ -1,0 +1,48 @@
+# ============================================================================
+#  .gitignore  -  files that are GENERATED and must never be committed.
+#  We keep the repository to source + docs only; everything below is rebuilt
+#  locally by nvcc / MSBuild / CMake.
+#
+#  NOTE: git does NOT support trailing/inline comments on a pattern line -- the
+#  whole line (including a trailing "# ...") becomes part of the pattern and
+#  matches nothing. So every comment here lives on its own line.
+# ============================================================================
+
+# ---- One-shot nvcc output ----
+# build_and_run.bat compiles into build_bat\
+/build_bat/
+# generic "build" tree (also catches CMake's default build/ directory)
+/build/
+/build*/
+/out/
+CMakeCache.txt
+CMakeFiles/
+
+# ---- Visual Studio / MSBuild output ----
+# OutDir / IntDir from the hand-written .vcxproj files
+/build_vs/
+# nvcc --keep-dir intermediates (emitted next to the projects, in vs/)
+/vs/Demo/
+/vs/Tests/
+/vs/x64/
+/vs/.vs/
+*.exe
+*.obj
+*.lib
+*.exp
+*.pdb
+*.ilk
+*.user
+
+# ---- CUDA intermediates ----
+*.cu.obj
+*.ptx
+*.cubin
+*.fatbin
+
+# ---- Editor / OS noise ----
+.vs/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

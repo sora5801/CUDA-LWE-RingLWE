@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ============================================================================
+   Tests.vcxproj : Visual Studio project that builds the TEST executable.
+  ............................................................................
+   Identical in structure to Demo.vcxproj (see that file for a full explanation
+   of how CUDA plugs into MSBuild). The only differences are:
+     * a different ProjectGuid (so the solution can tell the two apart),
+     * tests/tests.cu as the entry point instead of demo/demo.cu,
+     * TargetName "Tests".
+   Build & run this project to execute the correctness suite; it returns a
+   non-zero exit code if any check fails.
+  ============================================================================
+-->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{22222222-2222-2222-2222-222222222222}</ProjectGuid>
+    <RootNamespace>Tests</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <!-- Installed CUDA Toolkit version; drives the two CUDA Import lines below.
+         Change this one value if you have a different toolkit (e.g. 12.4). -->
+    <LweCudaVersion>13.3</LweCudaVersion>
+  </PropertyGroup>
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <CharacterSet>MultiByte</CharacterSet>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>MultiByte</CharacterSet>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+
+  <ImportGroup Label="ExtensionSettings">
+    <Import Project="$(VCTargetsPath)\BuildCustomizations\CUDA $(LweCudaVersion).props" />
+  </ImportGroup>
+
+  <PropertyGroup>
+    <OutDir>$(ProjectDir)..\build_vs\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(ProjectDir)..\build_vs\int\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
+    <TargetName>Tests</TargetName>
+  </PropertyGroup>
+
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <WarningLevel>Level3</WarningLevel>
+    </ClCompile>
+    <CudaCompile>
+      <TargetMachinePlatform>64</TargetMachinePlatform>
+      <CodeGeneration>compute_75,sm_75</CodeGeneration>
+      <Include>$(ProjectDir)..\include;%(Include)</Include>
+    </CudaCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <AdditionalDependencies>cudart_static.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+
+  <ItemGroup>
+    <CudaCompile Include="..\src\rng.cu" />
+    <CudaCompile Include="..\src\lwe.cu" />
+    <CudaCompile Include="..\src\ntt.cu" />
+    <CudaCompile Include="..\src\ringlwe.cu" />
+    <CudaCompile Include="..\tests\tests.cu" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ClInclude Include="..\include\common.cuh" />
+    <ClInclude Include="..\include\modarith.cuh" />
+    <ClInclude Include="..\include\params.h" />
+    <ClInclude Include="..\include\rng.cuh" />
+    <ClInclude Include="..\include\lwe.cuh" />
+    <ClInclude Include="..\include\ntt.cuh" />
+    <ClInclude Include="..\include\ringlwe.cuh" />
+  </ItemGroup>
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+
+  <ImportGroup Label="ExtensionTargets">
+    <Import Project="$(VCTargetsPath)\BuildCustomizations\CUDA $(LweCudaVersion).targets" />
+  </ImportGroup>
+
+</Project>
